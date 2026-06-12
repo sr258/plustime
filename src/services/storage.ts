@@ -21,25 +21,21 @@ function isTauri(): boolean {
 export async function loadData(): Promise<AppData> {
   try {
     if (isTauri()) {
-      const { BaseDirectory, readTextFile, exists } = await import(
+      const { BaseDirectory, readTextFile } = await import(
         "@tauri-apps/plugin-fs"
       );
-      const fileExists = await exists(FILE_NAME, {
-        baseDir: BaseDirectory.AppData,
-      });
-      if (!fileExists) return createEmptyAppData();
       const content = await readTextFile(FILE_NAME, {
         baseDir: BaseDirectory.AppData,
       });
       return JSON.parse(content) as AppData;
     } else {
-      // Dev fallback: localStorage
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return createEmptyAppData();
       return JSON.parse(raw) as AppData;
     }
   } catch (err) {
-    console.error("Failed to load data, starting fresh:", err);
+    // File doesn't exist yet or is unreadable — start fresh
+    console.info("No existing data found, starting fresh.", err);
     return createEmptyAppData();
   }
 }
@@ -49,19 +45,20 @@ export async function saveData(data: AppData): Promise<void> {
   const json = JSON.stringify(data, null, 2);
   try {
     if (isTauri()) {
-      const { BaseDirectory, writeTextFile, mkdir, exists } = await import(
+      const { BaseDirectory, writeTextFile, mkdir } = await import(
         "@tauri-apps/plugin-fs"
       );
-      // Ensure app data directory exists
-      const dirExists = await exists("", { baseDir: BaseDirectory.AppData });
-      if (!dirExists) {
+      // Ensure the AppData directory exists before writing.
+      // mkdir with recursive:true is idempotent — safe to call every time.
+      try {
         await mkdir("", { baseDir: BaseDirectory.AppData, recursive: true });
+      } catch {
+        // Directory likely already exists — ignore
       }
       await writeTextFile(FILE_NAME, json, {
         baseDir: BaseDirectory.AppData,
       });
     } else {
-      // Dev fallback: localStorage
       localStorage.setItem(STORAGE_KEY, json);
     }
   } catch (err) {

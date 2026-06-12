@@ -1,14 +1,14 @@
 {
   "$schema": "https://raw.githubusercontent.com/tauri-apps/tauri/dev/crates/tauri-utils/schema/capability.json",
   "identifier": "default",
-  "description": "Default capabilities for the app",
+  "description": "Default capabilities for PlusTime",
   "windows": ["main"],
   "permissions": [
     "core:default",
     "fs:default",
     {
       "identifier": "fs:allow-exists",
-      "allow": [{ "path": "$APPDATA/**" }]
+      "allow": [{ "path": "$APPDATA" }, { "path": "$APPDATA/**" }]
     },
     {
       "identifier": "fs:allow-read-text-file",
@@ -20,7 +20,7 @@
     },
     {
       "identifier": "fs:allow-mkdir",
-      "allow": [{ "path": "$APPDATA/**" }]
+      "allow": [{ "path": "$APPDATA" }, { "path": "$APPDATA/**" }]
     }
   ]
 }
